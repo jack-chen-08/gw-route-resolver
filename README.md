@@ -1,5 +1,7 @@
 # S5-GW-005 模型网关 · 按功能代码解析路由（首选模型 / 备用列表 / 参数上限）
 
+仓库：<https://github.com/jack-chen-08/gw-route-resolver>（公开，克隆后按「怎么复跑」三节即可重跑全部用例）
+
 RouteResolver + 路由管理接口 + Redis 缓存失效 + 审计记录。全部用例打**真实 PostgreSQL 16 与真实 Redis**，
 不 mock 数据库、不 mock 缓存（避免"测试全绿但线上不工作"）。
 
