@@ -1,0 +1,47 @@
+采集时间: 2026-11-30T23:33:30+0800
+命令: .venv/bin/python scripts/alembic_cycle.py
+退出码: 0
+
+临时库: gw_cycle_654818c7
+
+[1] 迁移前（空库）
+  tables = []
+  alembic_version = None
+
+[2] alembic upgrade head
+  tables = ['alembic_version', 'gw_feature_routes', 'gw_models', 'gw_providers', 'gw_route_audits']
+  alembic_version = 0001
+
+[3] alembic check（零漂移）
+No new upgrade operations detected.
+  No new upgrade operations detected.
+
+[4] alembic downgrade -1
+  tables = ['alembic_version']
+  alembic_version = None
+
+[5] alembic upgrade head（再升级，验证可循环）
+  tables = ['alembic_version', 'gw_feature_routes', 'gw_models', 'gw_providers', 'gw_route_audits']
+  alembic_version = 0001
+
+[6] alembic current
+0001 (head)
+
+RESULT: PASS
+
+临时库已删除: gw_cycle_654818c7
+
+[stderr]
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, gw routes providers audits
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0001 -> , gw routes providers audits
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, gw routes providers audits
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.

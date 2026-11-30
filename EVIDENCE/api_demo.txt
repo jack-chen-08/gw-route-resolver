@@ -1,0 +1,126 @@
+采集时间: 2026-11-30T23:33:31+0800
+命令: .venv/bin/python scripts/demo_api.py
+退出码: 0
+
+
+========================================================================
+[1] PUT 路由：非网关管理员（期望 403 + FORBIDDEN）
+========================================================================
+PUT /api/gw/routes/assistant.answer  X-GW-Roles: ops_staff
+status: 403
+{
+  "code": "FORBIDDEN",
+  "message": "仅网关管理员可修改路由",
+  "detail": {
+    "required_role": "gateway_admin",
+    "roles": [
+      "ops_staff"
+    ]
+  }
+}
+
+========================================================================
+[2] PUT 路由：网关管理员（期望 200，版本 1）
+========================================================================
+PUT /api/gw/routes/assistant.answer  X-GW-Roles: gateway_admin
+status: 200
+{
+  "feature_code": "assistant.answer",
+  "primary_model": "acme:chat-pro",
+  "max_tokens_cap": 1024,
+  "version": 1
+}
+
+========================================================================
+[3] 首次解析（缓存未命中；beta 厂商被禁用 → 跳过 beta:big-1）
+========================================================================
+status: 200 | x-gw-cache: miss
+{
+  "feature_code": "assistant.answer",
+  "models": [
+    {
+      "model": "acme:chat-pro",
+      "provider": "acme"
+    },
+    {
+      "model": "acme:chat-lite",
+      "provider": "acme"
+    }
+  ],
+  "timeout_ms": 20000,
+  "max_retries": 2,
+  "max_tokens": null,
+  "temperature": null,
+  "allow_streaming": true,
+  "schema_id": "schema.assistant_answer.v1",
+  "x_gw": {
+    "clamped": false,
+    "clamped_fields": [],
+    "requested": {
+      "max_tokens": null,
+      "temperature": null
+    },
+    "effective": {
+      "max_tokens": null,
+      "temperature": null
+    },
+    "skipped_models": [
+      {
+        "model": "beta:big-1",
+        "reason": "provider_disabled"
+      }
+    ],
+    "cache_hit": false,
+    "route_version": 1
+  }
+}
+
+========================================================================
+[4] 再次解析（缓存命中，TTL 60s）
+========================================================================
+status: 200 | x-gw-cache: hit
+x_gw.cache_hit = True
+Redis TTL(gw:route:assistant.answer) = 60 秒
+
+========================================================================
+[5] PUT 改主模型 → 立即再解析（期望拿到新值，证明缓存已失效）
+========================================================================
+PUT status: 200 | version: 2
+解析结果 models = ['acme:chat-lite', 'acme:chat-pro']
+x_gw.cache_hit = False | route_version = 2
+
+========================================================================
+[6] max_tokens 超上限（请求 9999，上限 1024 → 截断）
+========================================================================
+status: 200 | 响应头 x-gw-clamped: true
+{
+  "max_tokens_returned": 1024,
+  "x_gw": {
+    "clamped": true,
+    "clamped_fields": [
+      "max_tokens"
+    ],
+    "requested": {
+      "max_tokens": 9999,
+      "temperature": null
+    },
+    "effective": {
+      "max_tokens": 1024,
+      "temperature": null
+    }
+  }
+}
+
+========================================================================
+[7] 未注册 / 已禁用 两种错误（期望 404 FEATURE_NOT_REGISTERED、403 FEATURE_DISABLED）
+========================================================================
+POST /api/gw/resolve ops.not_exists → 404 {"code": "FEATURE_NOT_REGISTERED", "message": "功能代码未注册：ops.not_exists", "detail": {"feature_code": "ops.not_exists"}}
+POST /api/gw/resolve ops.channel_copy → 403 {"code": "FEATURE_DISABLED", "message": "功能已禁用：ops.channel_copy", "detail": {"feature_code": "ops.channel_copy"}}
+
+========================================================================
+[8] 审计记录（每次变更一行，含旧值/新值/操作人）
+========================================================================
+{"action": "update", "old_primary": "acme:chat-pro", "new_primary": "acme:chat-lite", "operator_id": "u-admin-1", "operator_role": "gateway_admin"}
+{"action": "create", "old_primary": null, "new_primary": "acme:chat-pro", "operator_id": "u-admin-1", "operator_role": "gateway_admin"}
+
+RESULT: PASS
