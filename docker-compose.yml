@@ -1,0 +1,10 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gwroute
+    ports: ["5435:5432"]
+  cache:
+    image: redis:7
+    ports: ["6382:6379"]
